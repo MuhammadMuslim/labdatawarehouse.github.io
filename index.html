@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Web Interaktif Data Warehouse</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root { --slate:#2c3e50; --slate2:#34495e; --ungu:#7e22ce; --ungu-tua:#4c1d95; --ungu-muda:#ede4f7; --aksen:#f39c12; --hijau:#1abc9c; --abu:#f5f5f5; --garis:#d9dee3; }
+  * { box-sizing:border-box; }
+  body { font-family: Arial, sans-serif; margin:0; padding:0; background:var(--abu); color:#222; }
+  header { background:var(--slate); color:white; padding:20px; text-align:center; }
+  header h1 { margin:0 0 6px; }
+  nav.menu { background:var(--slate2); padding:10px; display:flex; flex-wrap:wrap; justify-content:center; position:sticky; top:0; z-index:50; box-shadow:0 2px 5px rgba(0,0,0,.2); }
+  nav.menu a { color:white; margin:4px 6px; padding:8px 14px; background:var(--slate); text-decoration:none; border-radius:6px; transition:.3s; display:flex; align-items:center; gap:6px; font-size:14px; }
+  nav.menu a:hover { transform:scale(1.06); background:#9b59b6; }
+  nav.menu a.aktif { background:var(--ungu); }
+  nav.menu a.lab { background:var(--aksen); color:#1b1b1b; font-weight:bold; }
+  nav.menu a.lab:hover { background:#e08e0b; }
+  .content { padding:20px; max-width:900px; margin:auto; background:white; min-height:70vh; }
+  .content.wide { max-width:1240px; }
+  footer { background:var(--slate); color:white; padding:10px; text-align:center; }
+  .hidden { display:none !important; }
+  h2 { color:var(--slate); }
+  .fade { animation: fadeIn .8s ease-in-out; }
+  @keyframes fadeIn { from {opacity:0;} to {opacity:1;} }
+  .diagram-box { background:#ecf0f1; padding:15px; border-left:5px solid #8e44ad; margin:20px 0; border-radius:8px; overflow:auto; }
+  .tautan-lab { display:inline-block; margin-top:10px; padding:8px 14px; background:var(--ungu); color:#fff; border-radius:6px; text-decoration:none; font-size:14px; }
+
+  /* ===== Lab DW Builder ===== */
+  .lab-steps { display:flex; flex-wrap:wrap; gap:6px; margin:14px 0 18px; padding:0; list-style:none; }
+  .lab-steps button { border:1px solid var(--garis); background:#fff; padding:9px 14px; border-radius:6px; cursor:pointer; font-size:14px; color:var(--slate); }
+  .lab-steps button.on { background:var(--ungu); color:#fff; border-color:var(--ungu); }
+  .lab-steps button:disabled { opacity:.45; cursor:not-allowed; }
+  .lab-panel { display:none; }
+  .lab-panel.on { display:block; }
+  .drop { border:2px dashed #9b59b6; border-radius:10px; padding:28px; text-align:center; background:#faf6fd; cursor:pointer; transition:.2s; }
+  .drop.over { background:var(--ungu-muda); border-color:var(--ungu); }
+  .drop i { font-size:34px; color:var(--ungu); }
+  .drop p { margin:8px 0 0; color:#555; }
+  .btn { border:0; background:var(--ungu); color:#fff; padding:9px 14px; border-radius:6px; cursor:pointer; font-size:14px; display:inline-flex; gap:7px; align-items:center; }
+  .btn:hover { background:var(--ungu-tua); }
+  .btn.alt { background:var(--slate); }
+  .btn.alt:hover { background:#1f2d3a; }
+  .btn.ghost { background:#fff; color:var(--slate); border:1px solid var(--garis); }
+  .btn.ghost:hover { background:#f0f0f0; }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:10px 0; }
+  .note { background:#fff8e6; border-left:4px solid var(--aksen); padding:10px 12px; border-radius:6px; font-size:13.5px; margin:10px 0; }
+  .note.ok { background:#eafaf4; border-color:var(--hijau); }
+  .note.bad { background:#fdecea; border-color:#e74c3c; }
+  table.tbl { border-collapse:collapse; width:100%; font-size:13px; }
+  table.tbl th { background:var(--slate); color:#fff; text-align:left; padding:7px 8px; position:sticky; top:0; }
+  table.tbl td { border-bottom:1px solid var(--garis); padding:6px 8px; vertical-align:middle; }
+  table.tbl tr:nth-child(even) td { background:#fafbfc; }
+  .scroll { overflow:auto; max-height:520px; border:1px solid var(--garis); border-radius:6px; }
+  select, input[type=text], input[type=password] { padding:6px 8px; border:1px solid #bbb; border-radius:5px; font-size:13px; max-width:100%; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:10px; font-size:12px; background:#eee; }
+  .b-measure { background:#fdebd0; } .b-atribut { background:#e8daef; } .b-tanggal { background:#d6eaf8; } .b-kunci { background:#d5f5e3; } .b-sensitif { background:#fadbd8; } .b-abaikan { background:#e5e7e9; color:#666; } .b-fk { background:#fcf3cf; }
+  .seg { display:inline-flex; border:1px solid var(--ungu); border-radius:7px; overflow:hidden; }
+  .seg button { border:0; background:#fff; color:var(--ungu); padding:9px 16px; cursor:pointer; font-size:14px; }
+  .seg button.on { background:var(--ungu); color:#fff; }
+  .seg button:disabled { opacity:.4; cursor:not-allowed; }
+  .diagram-wrap { border:1px solid var(--garis); border-radius:8px; background:#fcfcfd; overflow:auto; max-height:680px; }
+  .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px; }
+  .kartu { border:1px solid var(--garis); border-radius:8px; padding:12px 14px; background:#fff; }
+  .kartu h4 { margin:0 0 6px; color:var(--slate); }
+  .kartu ul { margin:6px 0 0 18px; padding:0; font-size:13.5px; }
+  pre.code { background:#1e1e2e; color:#e6e6f0; padding:14px; border-radius:8px; overflow:auto; max-height:560px; font-size:12.5px; line-height:1.5; margin:8px 0; }
+  .toast { position:fixed; bottom:18px; right:18px; background:var(--slate); color:#fff; padding:10px 14px; border-radius:7px; z-index:99; font-size:14px; box-shadow:0 3px 10px rgba(0,0,0,.3); }
+  .kecil { font-size:12.5px; color:#666; }
+  @media (max-width:640px){ .content{padding:14px;} nav.menu a{font-size:13px;padding:7px 10px;} }
+  @media (prefers-reduced-motion: reduce){ .fade{animation:none;} nav.menu a{transition:none;} }
+</style>
+</head>
+<body>
+
+<header>
+    <h1>Materi Perkuliahan Data Warehouse</h1>
+    <p>Web Interaktif • Lab DW Builder (Excel ke Skema DW)</p>
+</header>
+
+<nav class="menu" id="menu">
+    <a href="#home" onclick="show('home')"><i class="fas fa-home"></i> Home</a>
+    <a href="#lab" onclick="show('lab')" class="lab"><i class="fas fa-flask"></i> Lab DW Builder</a>
+</nav>
+
+<div class="content" id="home">
+    <h2>Selamat Datang</h2>
+    <p>Website ini berisi Lab DW Builder untuk praktik Data Warehouse secara interaktif. Silakan buka Lab pada menu di atas.</p>
+    <div class="diagram-box">
+      <b><i class="fas fa-flask"></i> Lab DW Builder</b>
+      <p>Unggah file Excel (.xlsx, .xls, atau .csv) berisi data Anda. Sistem membaca kolomnya, mengenali ukuran, dimensi, dan data sensitif, lalu merancang skema <b>Star</b>, <b>Snowflake</b>, atau <b>Galaksi</b> lengkap dengan diagram, skrip SQL (DDL dan ETL), serta data hasil transformasi yang bisa diunduh.</p>
+      <a class="tautan-lab" href="#lab" onclick="show('lab')">Buka Lab DW Builder</a>
+    </div>
+</div>
+
+<!-- ================= LAB DW BUILDER ================= -->
+<div class="content wide hidden" id="lab">
+  <h2>Lab DW Builder: dari Excel ke Skema Data Warehouse</h2>
+  <p class="kecil">Semua proses berjalan di browser Anda. File Excel tidak diunggah ke server mana pun.</p>
+
+  <ul class="lab-steps" id="labSteps">
+    <li><button data-tab="import" class="on" onclick="labTab('import')">1. Import Excel</button></li>
+    <li><button data-tab="profil" onclick="labTab('profil')" disabled>2. Profil dan Peran Kolom</button></li>
+    <li><button data-tab="skema" onclick="labTab('skema')" disabled>3. Skema dan Diagram</button></li>
+    <li><button data-tab="sql" onclick="labTab('sql')" disabled>4. Skrip SQL</button></li>
+    <li><button data-tab="data" onclick="labTab('data')" disabled>5. Data Hasil dan Unduh</button></li>
+  </ul>
+
+  <!-- 1. IMPORT -->
+  <div class="lab-panel on" id="lab-import">
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Pilih atau seret file Excel">
+      <i class="fas fa-file-excel"></i>
+      <p><b>Seret file Excel ke sini</b> atau klik untuk memilih (.xlsx, .xls, .csv)</p>
+      <p class="kecil">Satu sheet = satu tabel. Baris pertama berisi nama kolom.</p>
+      <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" class="hidden">
+    </div>
+    <div class="row">
+      <button class="btn alt" onclick="muatContoh()"><i class="fas fa-vial"></i> Muat contoh data rekam medis</button>
+      <button class="btn ghost" onclick="unduhContoh()"><i class="fas fa-download"></i> Unduh contoh Excel (format template)</button>
+    </div>
+    <div class="note">
+      <b>Cara menyiapkan Excel:</b>
+      <ul style="margin:6px 0 0 18px;padding:0">
+        <li><b>Satu sheet datar</b> (misalnya Kunjungan): sistem otomatis memisahkan kolom menjadi tabel fakta dan dimensi.</li>
+        <li><b>Beberapa sheet transaksi</b> (misalnya Kunjungan dan Laboratorium): menghasilkan skema <b>Galaksi</b> dengan dimensi bersama.</li>
+        <li><b>Sheet master</b> (misalnya Master_Dokter): sheet tanpa kolom angka yang diukur. Kolom kuncinya dihubungkan ke sheet transaksi yang punya kolom bernama sama.</li>
+        <li>Kolom tanggal sebaiknya berformat Date di Excel atau teks seperti 2026-03-15 atau 15/03/2026.</li>
+      </ul>
+    </div>
+    <div id="importInfo"></div>
+  </div>
+
+  <!-- 2. PROFIL -->
+  <div class="lab-panel" id="lab-profil">
+    <div id="profilBody"></div>
+  </div>
+
+  <!-- 3. SKEMA -->
+  <div class="lab-panel" id="lab-skema">
+    <div id="skemaBody"></div>
+  </div>
+
+  <!-- 4. SQL -->
+  <div class="lab-panel" id="lab-sql">
+    <div id="sqlBody"></div>
+  </div>
+
+  <!-- 5. DATA -->
+  <div class="lab-panel" id="lab-data">
+    <div id="dataBody"></div>
+  </div>
+</div>
+
+
+<footer>
+    <p>© 2025 | Materi Data Warehouse | STIKes Akbidyo</p>
+</footer>
+
+<script>
+/* ===================== NAVIGASI ===================== */
+function show(id) {
+    if (!document.getElementById(id)) id = 'home';
+    document.querySelectorAll('.content').forEach(c => c.classList.add('hidden'));
+    document.getElementById(id).classList.remove('hidden');
+    document.querySelectorAll('#menu a').forEach(a => a.classList.toggle('aktif', a.getAttribute('href') === '#' + id));
+    window.scrollTo({ top: 0 });
+}
+window.addEventListener('hashchange', () => show(location.hash.slice(1) || 'home'));
+window.addEventListener('DOMContentLoaded', () => { if (location.hash) show(location.hash.slice(1)); else show('home'); });
+</script>
+
+<script>
+/*ENGINE_START*/
+/* =====================================================================
+   MESIN LAB DW BUILDER (tanpa DOM, dapat diuji terpisah)
+   ===================================================================== */
+const S = { sheets:{}, order:[], opts:{ schema:'star', fact:null, dialect:'mysql', salt:'ganti-salt-ini', sens:'pseudo', hierOff:{} }, plan:null, data:null, source:'' };
+
+const DIAC = /[\u0300-\u036f]/g;
+function norm(s){ const r = String(s==null?'':s).normalize('NFD').replace(DIAC,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,''); return r || 'kolom'; }
+function pascal(s){ return norm(s).split('_').filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join('_'); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function pad(n){ return String(n).padStart(2,'0'); }
+function isoDate(d){ const t=new Date(Math.round(d.getTime()/60000)*60000); return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate()); }
+function chkDate(y,mo,d){ if(mo<1||mo>12||d<1||d>31||y<1900||y>2100) return null; const dt=new Date(y,mo-1,d); if(dt.getMonth()!==mo-1) return null; return y+'-'+pad(mo)+'-'+pad(d); }
+function parseDate(v){
+  if (v instanceof Date) return isNaN(v) ? null : isoDate(v);
+  if (typeof v !== 'string') return null;
+  const s = v.trim(); let m;
+  if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ].*)?$/))) return chkDate(+m[1],+m[2],+m[3]);
+  if ((m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/))) return chkDate(+m[3],+m[2],+m[1]);
+  return null;
+}
+function parseNumber(v){
+  if (typeof v === 'number') return isFinite(v) ? v : null;
+  if (typeof v !== 'string') return null;
+  let s = v.trim().replace(/^(rp\.?|idr)\s*/i,'').replace(/\s/g,'');
+  if (!s) return null;
+  if (/^0\d+$/.test(s) || /^\d{12,}$/.test(s)) return null;           // ID berawalan nol atau nomor panjang tetap teks
+  if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g,'').replace(',','.');
+  else if (/^-?\d+,\d+$/.test(s)) s = s.replace(',','.');
+  else if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g,'');
+  if (!/^-?\d+(\.\d+)?$/.test(s)) return null;
+  return Number(s);
+}
+function isEmpty(v){ return v===null || v===undefined || (typeof v==='string' && v.trim()===''); }
+function normVal(v,type){
+  if (isEmpty(v)) return null;
+  if (type==='date') return parseDate(v);
+  if (type==='number') return parseNumber(v);
+  if (v instanceof Date) return parseDate(v);
+  return String(v).trim();
+}
+
+/* ---------- Profil kolom ---------- */
+function profileColumn(raw){
+  const nn = raw.filter(v=>!isEmpty(v));
+  let d=0, nm=0, ints=0;
+  nn.forEach(v=>{
+    if (parseDate(v)!==null) d++;
+    else { const x=parseNumber(v); if (x!==null){ nm++; if (Number.isInteger(x)) ints++; } }
+  });
+  const N = nn.length || 1;
+  let type='text';
+  if (d/N>=0.9) type='date'; else if (nm/N>=0.9) type='number';
+  const vals = nn.map(v=>normVal(v,type)).filter(x=>x!==null);
+  const set = new Set(vals.map(String));
+  let maxLen=0, sumLen=0, mn=Infinity, mx=-Infinity;
+  vals.forEach(x=>{ const l=String(x).length; if(l>maxLen) maxLen=l; sumLen+=l; if(type==='number'){ if(x<mn) mn=x; if(x>mx) mx=x; } });
+  return { type, isInt: type==='number' && ints===nm, total: raw.length, nonNull: nn.length, nulls: raw.length-nn.length,
+           distinct:set.size, ratio: nn.length? set.size/nn.length : 0, maxLen, avgLen: vals.length? sumLen/vals.length : 0,
+           samples:[...set].slice(0,3), min: mn===Infinity?null:mn, max: mx===-Infinity?null:mx };
+}
+
+/* ---------- Klasifikasi otomatis ---------- */
+const MEASURE_RE = /(biaya|total|jumlah|harga|tarif|lama|qty|kuantitas|nilai|berat|tinggi|tekanan|durasi|skor|saldo|bayar|menit|tagihan|klaim|selisih|pendapatan|omzet|nominal|diskon|stok)/;
+const SENS_RE = /(^|_)(nik|ktp|telp|telepon|hp|email|npwp|rm|norm|alamat)(_|$)/;
+const SENS_EXACT = /^(nama|nama_pasien|nama_lengkap|nama_ibu|nama_keluarga|pasien)$/;
+const GROUPS = [
+  ['dokter',/dokter|dpjp|spesialis/],
+  ['diagnosis',/diagnos|icd10|icd_10|penyakit/],
+  ['tindakan',/tindakan|prosedur|icd9|icd_9/],
+  ['obat',/obat|resep|dosis|sediaan|farmasi/],
+  ['penjamin',/penjamin|bpjs|asuransi|cara_bayar|carabayar|jaminan|(^|_)sep(_|$)/],
+  ['unit',/poli|(^|_)unit(_|$)|ruang|bangsal|kelas|instalasi|kamar|layanan|jenis_rawat/],
+  ['pemeriksaan',/pemeriksaan|(^|_)lab(_|$)|satuan|rujukan/],
+  ['pasien',/pasien|(^|_)(rm|norm|nik|umur|usia|jk|gender|lahir|alamat|kelurahan|desa|kecamatan|kabupaten|kota|provinsi|agama|pekerjaan|pendidikan|telp|telepon|hp|email|nama)(_|$)|kelamin|darah|kawin/],
+  ['produk',/produk|barang|item|kategori_produk/],
+  ['pelanggan',/pelanggan|customer|konsumen/],
+  ['lokasi',/lokasi|cabang|wilayah|gudang|toko/]
+];
+const GENERIC_PREFIX = new Set(['nama','kode','jenis','status','tgl','tanggal','jumlah','total','no','nomor','id','kategori','tipe','ket','keterangan']);
+function isSens(nm){ return SENS_RE.test(nm) || SENS_EXACT.test(nm); }
+function guessGroup(nm){ for (const [g,re] of GROUPS) if (re.test(nm)) return g; return null; }
+function autoRole(c, n){
+  const nm = c.name;
+  const idlike = /(^|_)(id|no|nomor|kode|kd|sep|reg|noreg)(_|$)/.test(nm) || /id$/.test(nm);
+  if (c.nonNull===0) return { role:'abaikan' };
+  if (c.type==='date') return /lahir/.test(nm) ? { role:'abaikan' } : { role:'tanggal' };
+  if (isSens(nm)) return { role:'sensitif', group: guessGroup(nm) || 'pasien' };
+  if (c.type==='text' && c.avgLen>60) return { role:'abaikan' };
+  if (idlike && c.ratio>0.9 && n>=5) return { role:'kunci' };
+  const atr = { role:'atribut', group: guessGroup(nm) };
+  if (c.type==='number'){
+    if (/(umur|usia)/.test(nm)) return atr;
+    if (MEASURE_RE.test(nm)) return { role:'measure' };
+    if (idlike) return atr;
+    if (c.isInt && c.distinct<=12) return atr;
+    return { role:'measure' };
+  }
+  return atr;
+}
+function stripMaster(k){ return k.replace(/^(master|ref|dim|data|tabel|tbl)_/,'') || k; }
+
+/* ---------- Memuat sheet ---------- */
+function uniqueKey(base){ let k=base,i=2; while(S.sheets[k]) k=base+'_'+(i++); return k; }
+function addSheet(title, aoa){
+  aoa = (aoa||[]).filter(r=>r && r.some(c=>!isEmpty(c)));
+  if (aoa.length<2) return null;
+  const used={};
+  const cols = aoa[0].map((h,i)=>{
+    const rawName = isEmpty(h) ? 'kolom_'+(i+1) : String(h).trim();
+    const base = norm(rawName); let nm=base, k=2; while(used[nm]) nm = base+'_'+(k++); used[nm]=1;
+    return { name:nm, raw:rawName, idx:i };
+  });
+  const body = aoa.slice(1);
+  const sh = { key: uniqueKey(norm(title)), title, cols, n: body.length, data:{}, role:'fakta', keyCol:null, warn:[] };
+  cols.forEach(c=>{
+    const raw = body.map(r=>r[c.idx]);
+    Object.assign(c, profileColumn(raw));
+    sh.data[c.name] = raw.map(v=>normVal(v,c.type));
+  });
+  S.sheets[sh.key] = sh; S.order.push(sh.key);
+  return sh;
+}
+function resetState(){ S.sheets={}; S.order=[]; S.plan=null; S.data=null; S.opts.fact=null; S.opts.hierOff={}; }
+
+function classifySheet(sh){
+  const prefixCount={};
+  sh.cols.forEach(c=>{ const p=c.name.split('_')[0]; prefixCount[p]=(prefixCount[p]||0)+1; });
+  sh.cols.forEach(c=>{
+    const r = autoRole(c, sh.n);
+    c.role = r.role; c.group = r.group || '';
+    if ((c.role==='atribut'||c.role==='sensitif') && !c.group){
+      const p=c.name.split('_')[0];
+      c.group = (c.name.includes('_') && p.length>=3 && !GENERIC_PREFIX.has(p) && prefixCount[p]>=2) ? p : 'lainnya';
+    }
+  });
+}
+function autoClassifyAll(){
+  S.order.forEach(k=>{ const sh=S.sheets[k]; classifySheet(sh); sh.measures = sh.cols.filter(c=>c.role==='measure').length; sh.keyCol=null; sh.warn=[]; });
+  const names = S.order;
+  names.forEach(k=>{ const sh=S.sheets[k]; sh.role = (names.length===1) ? 'fakta' : (sh.measures>0 ? 'fakta' : 'master'); });
+  if (!names.some(k=>S.sheets[k].role==='fakta')){
+    const big = names.slice().sort((a,b)=>S.sheets[b].n-S.sheets[a].n)[0];
+    if (big) S.sheets[big].role='fakta';
+  }
+  applyLinks();
+}
+function applyLinks(){
+  const facts = S.order.filter(k=>S.sheets[k].role==='fakta');
+  S.order.forEach(k=>{
+    const sh=S.sheets[k];
+    sh.cols.forEach(c=>{ if (c.role==='fk') { c.role='atribut'; if(!c.group) c.group=guessGroup(c.name)||'lainnya'; } });
+  });
+  S.order.forEach(k=>{
+    const m=S.sheets[k]; if (m.role!=='master') return;
+    m.keyCol=null;
+    const uniq = m.cols.filter(c=>c.nonNull===m.n && c.distinct===m.n);
+    const hit = uniq.find(c=>facts.some(f=>S.sheets[f].cols.some(x=>x.name===c.name)));
+    if (!hit){ m.warn.push('Tidak ada kolom unik pada sheet ini yang namanya sama dengan kolom di sheet transaksi, jadi sheet ini tidak dipakai.'); return; }
+    m.keyCol=hit.name; m.group=stripMaster(m.key);
+    facts.forEach(f=>{ S.sheets[f].cols.forEach(c=>{ if (c.name===hit.name){ c.role='fk'; c.group=m.group; c.link=m.key; } }); });
+  });
+}
+
+/* ---------- Deteksi hierarki (FD) ---------- */
+function flatTuples(dim, attrs){
+  const seen=new Set(), out=[];
+  dim.srcSheets.forEach(sk=>{
+    const sh=S.sheets[sk];
+    const cols = attrs.map(a=>a.srcs[sk] ? sh.data[a.srcs[sk]] : null);
+    for (let i=0;i<sh.n;i++){ const t=cols.map(c=>c?c[i]:null); const k=JSON.stringify(t); if(!seen.has(k)){ seen.add(k); out.push(t); } }
+  });
+  return out;
+}
+function detectHier(dim){
+  const attrs = dim.attrs.filter(a=>!a.sens && a.type!=='date');
+  if (attrs.length<2) return null;
+  const tup = flatTuples(dim, attrs);
+  if (tup.length<6) return null;
+  const card = attrs.map((a,i)=>new Set(tup.map(t=>t[i])).size);
+  const fd = (i,j)=>{ const m=new Map(); for (const t of tup){ const k=t[i]; if (m.has(k)){ if (m.get(k)!==t[j]) return false; } else m.set(k,t[j]); } return true; };
+  const parent = {};
+  attrs.forEach((a,i)=>{
+    let best=-1;
+    attrs.forEach((b,j)=>{
+      if (i===j) return;
+      if (card[i]>card[j] && card[j]>=3 && card[j]<=0.6*card[i] && fd(i,j)){ if (best<0 || card[j]>card[best]) best=j; }
+    });
+    if (best>=0) parent[a.name]=attrs[best].name;
+  });
+  const chain = new Set(Object.values(parent));
+  if (!chain.size) return null;
+  const hops = n=>{ let h=0; while(parent[n]){ n=parent[n]; h++; } return h; };
+  const byName = {}; dim.attrs.forEach(a=>byName[a.name]=a);
+  const order = [...chain].sort((a,b)=>hops(a)-hops(b));
+  const paths = [];
+  [...chain].filter(n=>!Object.keys(parent).some(x=>parent[x]===n && chain.has(x))).forEach(leaf=>{
+    const p=[leaf]; let c=leaf; while(parent[c]){ c=parent[c]; p.push(c); } paths.push(p);
+  });
+  return { parent, chain, order, byName, paths };
+}
+
+/* ---------- Penyusun rencana (plan) ---------- */
+function attrType(a){
+  if (a.sens) return { t:'text', len:64 };
+  if (a.type==='number') return { t: a.isInt?'int':'dec' };
+  if (a.type==='date') return { t:'date' };
+  const L = Math.max(10, Math.ceil((a.maxLen||10)*1.3));
+  return { t:'text', len: [20,50,100,255,500,1000].find(x=>x>=L) || 2000 };
+}
+function buildPlan(){
+  const o=S.opts, warn=[], notes=[];
+  const allFacts = S.order.filter(k=>S.sheets[k].role==='fakta');
+  const plan = { schema:o.schema, warn, notes, allFacts, facts:[], dimList:[], time:null, tables:[], hier:[], stgSheets:[], recommend:'star', recWhy:'' };
+  if (!allFacts.length) return plan;
+  let schema = o.schema;
+  if (schema==='galaxy' && allFacts.length<2){ schema='star'; notes.push('Skema Galaksi membutuhkan minimal dua sheet transaksi (fakta). Ditampilkan sebagai Star.'); }
+  plan.schema = schema;
+  const useFacts = schema==='galaxy' ? allFacts : [ (o.fact && allFacts.includes(o.fact)) ? o.fact : allFacts[0] ];
+  plan.activeFact = useFacts[0];
+
+  const dims={}, order=[];
+  const getDim=(key,master)=>{ if(!dims[key]){ dims[key]={ key, name:'Dim_'+pascal(key), pk:'id_'+key, attrs:[], srcSheets:[], master:master||null }; order.push(key);} return dims[key]; };
+  const addAttr=(dim,sk,c,sens)=>{
+    const nm = sens ? c.name+'_pseudo' : c.name;
+    let a = dim.attrs.find(x=>x.name===nm);
+    if (!a){ a={ name:nm, type: sens?'text':c.type, isInt:c.isInt, maxLen: sens?64:c.maxLen, sens, srcs:{} }; dim.attrs.push(a); }
+    else if (!sens && c.maxLen>a.maxLen) a.maxLen=c.maxLen;
+    a.srcs[sk]=c.name; if(!dim.srcSheets.includes(sk)) dim.srcSheets.push(sk);
+  };
+
+  // 1) dimensi master
+  useFacts.forEach(fk=>{
+    S.sheets[fk].cols.forEach(c=>{
+      if (c.role!=='fk') return;
+      const m=S.sheets[c.link]; if(!m || dims[c.group]) return;
+      const d=getDim(c.group,{ sheet:m.key, keyCol:m.keyCol });
+      m.cols.forEach(mc=>{
+        if (mc.role==='abaikan') return;
+        const sens = mc.role==='sensitif';
+        if (sens && o.sens==='drop') return;
+        addAttr(d, m.key, mc, sens);
+      });
+    });
+  });
+  // 2) fakta
+  const timeCols=[];
+  useFacts.forEach(fk=>{
+    const sh=S.sheets[fk];
+    const f={ name:'Fact_'+pascal(sh.key), sheet:fk, title:sh.title, fks:[], measures:[], keys:[], pk:'id_fakta', n:sh.n };
+    const seenDims=new Set(); let tIdx=0;
+    sh.cols.forEach(c=>{
+      if (c.role==='measure') f.measures.push({ name:c.name, type:{ t:c.isInt?'int':'dec' } });
+      else if (c.role==='kunci') f.keys.push({ name:c.name, type: c.type==='number'?{t:c.isInt?'int':'dec'}:{ t:'text', len:[20,50,100,255].find(x=>x>=Math.ceil(c.maxLen*1.3))||255 } });
+      else if (c.role==='tanggal'){
+        const suffix = c.name.replace(/^(tanggal|tgl)_?/,'');
+        const fkName = tIdx===0 ? 'id_waktu' : 'id_waktu_'+(suffix||('t'+(tIdx+1)));
+        tIdx++;
+        f.fks.push({ kind:'time', name:fkName, srcCol:c.name });
+        timeCols.push({ sheet:fk, col:c.name });
+      }
+      else if (c.role==='fk'){
+        const d=dims[c.group];
+        if (d){ f.fks.push({ kind:'dim', dim:d.key, name:d.pk, srcCol:c.name, master:true }); seenDims.add(d.key); }
+      }
+      else if (c.role==='atribut' || c.role==='sensitif'){
+        const g=norm(c.group||'lainnya');
+        if (dims[g] && dims[g].master){ warn.push('Kolom "'+c.name+'" ('+sh.title+') tidak dipakai karena dimensi '+dims[g].name+' sudah berasal dari sheet master.'); return; }
+        const sens = c.role==='sensitif';
+        if (sens && o.sens==='drop') return;
+        const d=getDim(g); addAttr(d, fk, c, sens);
+        if (!seenDims.has(g)){ seenDims.add(g); f.fks.push({ kind:'dim', dim:g, name:d.pk, master:false }); }
+      }
+    });
+    if (!f.measures.length) warn.push('Sheet "'+sh.title+'" tidak punya kolom ukuran (measure). Tabel fakta hanya mencatat kejadian (factless fact).');
+    plan.facts.push(f);
+  });
+  if (timeCols.length){ plan.time={ cols: timeCols, name:'Dim_Waktu', pk:'id_waktu' }; }
+
+  // 3) hierarki
+  order.forEach(k=>{
+    const d=dims[k]; const h=detectHier(d);
+    if (h) plan.hier.push({ dim:k, name:d.name, paths:h.paths, enabled: !o.hierOff[k], det:h });
+  });
+  const snow = schema==='snowflake';
+  order.forEach(k=>{
+    const d=dims[k]; const hh=plan.hier.find(x=>x.dim===k);
+    const info={ dim:d, hier:null, subs:[], baseAttrs:d.attrs.slice(), links:[] };
+    if (snow && hh && hh.enabled){
+      const H=hh.det; info.hier=H;
+      info.subs = H.order.map(n=>({ attr:H.byName[n], name:'Dim_'+pascal(n), pk:'id_'+n, parent:null }));
+      info.subs.forEach(s=>{ const pn=H.parent[s.attr.name]; s.parent = pn ? info.subs.find(x=>x.attr.name===pn) : null; });
+      info.baseAttrs = d.attrs.filter(a=>!H.chain.has(a.name));
+      const ls=new Set(); info.baseAttrs.forEach(a=>{ const pn=H.parent[a.name]; if(pn) ls.add(pn); });
+      info.links = info.subs.filter(s=>ls.has(s.attr.name));
+    }
+    plan.dimList.push(info);
+  });
+
+  // 4) tabel
+  const T=[];
+  plan.dimList.forEach(info=>{
+    info.subs.forEach(s=>{
+      const cols=[{ name:s.pk, type:{t:'int'}, pk:true }, { name:s.attr.name, type:attrType(s.attr) }];
+      if (s.parent) cols.push({ name:s.parent.pk, type:{t:'int'}, fk:{ table:s.parent.name, col:s.parent.pk } });
+      T.push({ name:s.name, kind:'sub', dimKey:info.dim.key, cols });
+    });
+    const d=info.dim;
+    const cols=[{ name:d.pk, type:{t:'int'}, pk:true }];
+    info.baseAttrs.forEach(a=>cols.push({ name:a.name, type:attrType(a), sens:a.sens }));
+    info.links.forEach(s=>cols.push({ name:s.pk, type:{t:'int'}, fk:{ table:s.name, col:s.pk } }));
+    info.table=d.name;
+    T.push({ name:d.name, kind:'dim', dimKey:d.key, cols, master:!!d.master });
+  });
+  if (plan.time){
+    if (snow){
+      T.push({ name:'Dim_Bulan', kind:'sub', dimKey:'waktu', cols:[{name:'id_bulan',type:{t:'int'},pk:true},{name:'bulan',type:{t:'int'}},{name:'kuartal',type:{t:'int'}},{name:'tahun',type:{t:'int'}}] });
+      T.push({ name:'Dim_Waktu', kind:'time', dimKey:'waktu', cols:[{name:'id_waktu',type:{t:'int'},pk:true},{name:'tanggal',type:{t:'date'}},{name:'hari',type:{t:'int'}},{name:'id_bulan',type:{t:'int'},fk:{table:'Dim_Bulan',col:'id_bulan'}}] });
+    } else {
+      T.push({ name:'Dim_Waktu', kind:'time', dimKey:'waktu', cols:[{name:'id_waktu',type:{t:'int'},pk:true},{name:'tanggal',type:{t:'date'}},{name:'hari',type:{t:'int'}},{name:'bulan',type:{t:'int'}},{name:'kuartal',type:{t:'int'}},{name:'tahun',type:{t:'int'}}] });
+    }
+  }
+  plan.facts.forEach(f=>{
+    const cols=[{ name:'id_fakta', type:{t:'int'}, pk:true }];
+    f.fks.forEach(k=>{
+      if (k.kind==='time') cols.push({ name:k.name, type:{t:'int'}, fk:{ table:'Dim_Waktu', col:'id_waktu' } });
+      else { const d=dims[k.dim]; cols.push({ name:k.name, type:{t:'int'}, fk:{ table:d.name, col:d.pk } }); }
+    });
+    f.keys.forEach(x=>cols.push({ name:x.name, type:x.type, degenerate:true }));
+    f.measures.forEach(x=>cols.push({ name:x.name, type:x.type, measure:true }));
+    T.push({ name:f.name, kind:'fact', cols, sheet:f.sheet });
+  });
+  plan.tables=T;
+  const stg=new Set(); plan.facts.forEach(f=>stg.add(f.sheet)); plan.dimList.forEach(i=>i.dim.srcSheets.forEach(s=>stg.add(s)));
+  plan.stgSheets=[...stg];
+
+  // rekomendasi
+  if (allFacts.length>=2){ plan.recommend='galaxy'; plan.recWhy='Ada '+allFacts.length+' sheet transaksi yang berbagi dimensi, sehingga Galaksi paling sesuai.'; }
+  else if (plan.hier.length){ plan.recommend='snowflake'; plan.recWhy='Terdeteksi hierarki pada data ('+plan.hier.map(h=>h.paths.map(p=>p.slice().reverse().join(' > ')).join('; ')).join('; ')+'), sehingga Snowflake bisa mengurangi pengulangan data.'; }
+  else { plan.recommend='star'; plan.recWhy='Satu sheet transaksi tanpa hierarki yang jelas. Star paling sederhana dan cepat untuk query.'; }
+  return plan;
+}
+
+/* ---------- Generator SQL ---------- */
+const DIALECTS = { mysql:'MySQL / MariaDB', postgres:'PostgreSQL', sqlserver:'SQL Server', sqlite:'SQLite' };
+function sqlType(t,d){
+  switch(t.t){
+    case 'int': return 'INT';
+    case 'dec': return 'DECIMAL(18,2)';
+    case 'date': return 'DATE';
+    default: { const L=t.len||255; if (L>1000) return d==='sqlserver'?'NVARCHAR(MAX)':'TEXT'; return (d==='sqlserver'?'NVARCHAR(':'VARCHAR(')+L+')'; }
+  }
+}
+function pkType(d){ return { mysql:'INT AUTO_INCREMENT PRIMARY KEY', postgres:'SERIAL PRIMARY KEY', sqlserver:'INT IDENTITY(1,1) PRIMARY KEY', sqlite:'INTEGER PRIMARY KEY AUTOINCREMENT' }[d]; }
+function genDDL(plan,d){
+  let out='-- Skema '+plan.schema.toUpperCase()+' | '+DIALECTS[d]+'\n-- Dihasilkan otomatis oleh Lab DW Builder\n\n';
+  plan.tables.forEach(t=>{
+    const lines=t.cols.map(c=>'  '+c.name+' '+(c.pk?pkType(d):sqlType(c.type,d)));
+    t.cols.filter(c=>c.fk).forEach(c=>lines.push('  FOREIGN KEY ('+c.name+') REFERENCES '+c.fk.table+'('+c.fk.col+')'));
+    const label={dim:'Dimensi',sub:'Sub-dimensi',time:'Dimensi waktu',fact:'Tabel fakta'}[t.kind];
+    out+='-- '+label+'\nCREATE TABLE '+t.name+' (\n'+lines.join(',\n')+'\n);\n\n';
+  });
+  return out;
+}
+function stgName(k){ return 'stg_'+k; }
+function genStaging(plan,d){
+  let out='-- Tabel staging: salin isi sheet Excel apa adanya (impor lewat wizard/LOAD DATA/COPY)\n\n';
+  plan.stgSheets.forEach(k=>{
+    const sh=S.sheets[k];
+    const lines=sh.cols.map(c=>{
+      let t = c.type==='number' ? {t:c.isInt?'int':'dec'} : c.type==='date' ? {t:'date'} : {t:'text', len:[20,50,100,255,500,1000].find(x=>x>=Math.ceil((c.maxLen||10)*1.3))||2000};
+      return '  '+c.name+' '+sqlType(t,d);
+    });
+    out+='CREATE TABLE '+stgName(k)+' (\n'+lines.join(',\n')+'\n);\n\n';
+  });
+  return out;
+}
+function qs(s){ return "'"+String(s).replace(/'/g,"''")+"'"; }
+function hashExpr(x,d){
+  const salt=qs(S.opts.salt||'');
+  if (d==='mysql') return 'SHA2(CONCAT('+salt+",'|',CAST("+x+' AS CHAR)),256)';
+  if (d==='postgres') return 'encode(sha256(convert_to('+salt+"||'|'||CAST("+x+" AS TEXT),'UTF8')),'hex')";
+  if (d==='sqlserver') return 'CASE WHEN '+x+' IS NULL THEN NULL ELSE LOWER(CONVERT(VARCHAR(64),HASHBYTES('+"'SHA2_256'"+',CONCAT('+salt+",'|',CAST("+x+' AS VARCHAR(200)))),2)) END';
+  return x;
+}
+const nullEq=(a,b)=>'('+a+' = '+b+' OR ('+a+' IS NULL AND '+b+' IS NULL))';
+const castNull=(t,d)=>'CAST(NULL AS '+sqlType(t,d)+')';
+function dateParts(x,d){
+  if (d==='postgres') return { day:'EXTRACT(DAY FROM '+x+')', mon:'EXTRACT(MONTH FROM '+x+')', q:'EXTRACT(QUARTER FROM '+x+')', yr:'EXTRACT(YEAR FROM '+x+')' };
+  if (d==='sqlserver') return { day:'DAY('+x+')', mon:'MONTH('+x+')', q:'DATEPART(QUARTER,'+x+')', yr:'YEAR('+x+')' };
+  if (d==='sqlite') return { day:"CAST(strftime('%d',"+x+') AS INTEGER)', mon:"CAST(strftime('%m',"+x+') AS INTEGER)', q:"((CAST(strftime('%m',"+x+') AS INTEGER)+2)/3)', yr:"CAST(strftime('%Y',"+x+') AS INTEGER)' };
+  return { day:'DAY('+x+')', mon:'MONTH('+x+')', q:'QUARTER('+x+')', yr:'YEAR('+x+')' };
+}
+function attrExpr(a,sk,alias,d){ const x=alias+'.'+a.srcs[sk]; return a.sens ? hashExpr(x,d) : x; }
+
+function genETL(plan,d){
+  const L=[]; L.push('-- ETL: staging -> data warehouse. Jalankan berurutan setelah data sheet dimuat ke tabel stg_*.');
+  if (S.opts.sens==='pseudo' && plan.dimList.some(i=>i.dim.attrs.some(a=>a.sens))){
+    L.push(d==='sqlite' ? '-- Catatan: SQLite tidak punya SHA-256 bawaan.' : "-- Kolom sensitif dipseudonimkan dengan SHA-256 + salt. Ganti salt '"+S.opts.salt+"' dan simpan di tempat aman.");
+  }
+  L.push('');
+  // dimensi (sub dulu, lalu basis)
+  plan.dimList.forEach(info=>{
+    const dim=info.dim;
+    L.push('-- ===== '+dim.name+(info.subs.length?' (snowflake)':'')+' =====');
+    info.subs.forEach(s=>{
+      let first=true;
+      dim.srcSheets.forEach(sk=>{
+        const col=s.attr.srcs[sk]; if(!col) return;
+        const pcol = s.parent ? s.parent.attr.srcs[sk] : null;
+        let sel='SELECT DISTINCT s.'+col+(s.parent? ', '+(pcol?'p.'+s.parent.pk:castNull({t:'int'},d)) : '');
+        sel+=' FROM '+stgName(sk)+' s';
+        if (s.parent && pcol) sel+=' LEFT JOIN '+s.parent.name+' p ON p.'+s.parent.attr.name+' = s.'+pcol;
+        sel+=' WHERE s.'+col+' IS NOT NULL';
+        if (!first) sel+=' AND NOT EXISTS (SELECT 1 FROM '+s.name+' x WHERE x.'+s.attr.name+' = s.'+col+')';
+        L.push('INSERT INTO '+s.name+' ('+s.attr.name+(s.parent?', '+s.parent.pk:'')+')\n'+sel+';');
+        first=false;
+      });
+    });
+    let first=true;
+    dim.srcSheets.forEach(sk=>{
+      const cols=[], sels=[], joins=[], conds=[];
+      info.baseAttrs.forEach(a=>{
+        cols.push(a.name);
+        if (a.srcs[sk]){ const e=attrExpr(a,sk,'s',d); sels.push(e); conds.push(nullEq('x.'+a.name, e)); }
+        else sels.push(castNull(attrType(a),d));
+      });
+      info.links.forEach((s,i)=>{
+        cols.push(s.pk);
+        const col=s.attr.srcs[sk];
+        if (col){ joins.push('LEFT JOIN '+s.name+' l'+i+' ON l'+i+'.'+s.attr.name+' = s.'+col); sels.push('l'+i+'.'+s.pk); conds.push(nullEq('x.'+s.pk,'l'+i+'.'+s.pk)); }
+        else sels.push(castNull({t:'int'},d));
+      });
+      let q='INSERT INTO '+dim.name+' ('+cols.join(', ')+')\nSELECT DISTINCT '+sels.join(', ')+'\nFROM '+stgName(sk)+' s'+(joins.length?'\n'+joins.join('\n'):'');
+      if (!first && conds.length) q+='\nWHERE NOT EXISTS (SELECT 1 FROM '+dim.name+' x WHERE '+conds.join(' AND ')+')';
+      L.push(q+';'); first=false;
+    });
+    L.push('');
+  });
+  // waktu
+  if (plan.time){
+    const un = plan.time.cols.map(c=>'SELECT s.'+c.col+' AS d FROM '+stgName(c.sheet)+' s').join('\n  UNION\n  ');
+    const p=dateParts('t.d',d);
+    L.push('-- ===== Dim_Waktu =====');
+    if (plan.schema==='snowflake'){
+      L.push('INSERT INTO Dim_Bulan (bulan, kuartal, tahun)\nSELECT DISTINCT '+p.mon+', '+p.q+', '+p.yr+'\nFROM (\n  '+un+'\n) t WHERE t.d IS NOT NULL;');
+      L.push('INSERT INTO Dim_Waktu (tanggal, hari, id_bulan)\nSELECT DISTINCT t.d, '+p.day+', b.id_bulan\nFROM (\n  '+un+'\n) t\nJOIN Dim_Bulan b ON b.bulan = '+p.mon+' AND b.tahun = '+p.yr+'\nWHERE t.d IS NOT NULL;');
+    } else {
+      L.push('INSERT INTO Dim_Waktu (tanggal, hari, bulan, kuartal, tahun)\nSELECT DISTINCT t.d, '+p.day+', '+p.mon+', '+p.q+', '+p.yr+'\nFROM (\n  '+un+'\n) t WHERE t.d IS NOT NULL;');
+    }
+    L.push('');
+  }
+  // fakta
+  plan.facts.forEach(f=>{
+    L.push('-- ===== '+f.name+' =====');
+    const cols=[], sels=[], joins=[]; let n=0;
+    f.fks.forEach(k=>{
+      n++; cols.push(k.name);
+      if (k.kind==='time'){ joins.push('LEFT JOIN Dim_Waktu w'+n+' ON w'+n+'.tanggal = s.'+k.srcCol); sels.push('w'+n+'.id_waktu'); return; }
+      const info=plan.dimList.find(i=>i.dim.key===k.dim), dim=info.dim, al='d'+n;
+      if (k.master){
+        joins.push('LEFT JOIN '+dim.name+' '+al+' ON '+al+'.'+dim.master.keyCol+' = s.'+k.srcCol); sels.push(al+'.'+dim.pk); return;
+      }
+      const sk=f.sheet, conds=[], pcols=[];
+      info.baseAttrs.forEach(a=>{ if(a.srcs[sk]){ conds.push(nullEq(al+'.'+a.name, attrExpr(a,sk,'s',d))); pcols.push(a.name); } });
+      let nj=0;
+      info.links.forEach(s=>{ const col=s.attr.srcs[sk]; if(!col) return; const la='l'+n+'_'+(nj++); joins.push('LEFT JOIN '+s.name+' '+la+' ON '+la+'.'+s.attr.name+' = s.'+col); conds.push(nullEq(al+'.'+s.pk, la+'.'+s.pk)); pcols.push(s.pk); });
+      const total=info.baseAttrs.length+info.links.length;
+      const target = pcols.length===total ? dim.name : '(SELECT '+pcols.join(', ')+', MIN('+dim.pk+') AS '+dim.pk+' FROM '+dim.name+' GROUP BY '+pcols.join(', ')+')';
+      // gabungkan join sub-dimensi sebelum dimensi basis
+      joins.push('LEFT JOIN '+target+' '+al+' ON '+(conds.length?conds.join(' AND '):'1=0'));
+      sels.push(al+'.'+dim.pk);
+    });
+    f.keys.forEach(x=>{ cols.push(x.name); sels.push('s.'+x.name); });
+    f.measures.forEach(x=>{ cols.push(x.name); sels.push('s.'+x.name); });
+    L.push('INSERT INTO '+f.name+' ('+cols.join(', ')+')\nSELECT '+sels.join(', ')+'\nFROM '+stgName(f.sheet)+' s\n'+joins.join('\n')+';');
+    L.push('');
+  });
+  return L.join('\n');
+}
+
+function genQueries(plan,d){
+  const Q=[]; const lim=(n)=>d==='sqlserver'?'':'\nLIMIT '+n; const top=(n)=>d==='sqlserver'?'TOP '+n+' ':'';
+  const snow=plan.schema==='snowflake';
+  plan.facts.forEach(f=>{
+    const m=f.measures[0]; const agg=m?', SUM(f.'+m.name+') AS total_'+m.name:'';
+    const t=f.fks.find(k=>k.kind==='time');
+    if (t){
+      Q.push('-- Tren per bulan ('+f.name+')\n'+(snow
+        ? 'SELECT b.tahun, b.bulan, COUNT(*) AS jumlah_baris'+agg+'\nFROM '+f.name+' f\nJOIN Dim_Waktu w ON f.'+t.name+' = w.id_waktu\nJOIN Dim_Bulan b ON w.id_bulan = b.id_bulan\nGROUP BY b.tahun, b.bulan\nORDER BY b.tahun, b.bulan;'
+        : 'SELECT w.tahun, w.bulan, COUNT(*) AS jumlah_baris'+agg+'\nFROM '+f.name+' f\nJOIN Dim_Waktu w ON f.'+t.name+' = w.id_waktu\nGROUP BY w.tahun, w.bulan\nORDER BY w.tahun, w.bulan;'));
+    }
+    let c=0;
+    f.fks.filter(k=>k.kind==='dim').forEach(k=>{
+      if (c>=2) return;
+      const info=plan.dimList.find(i=>i.dim.key===k.dim);
+      const a=info.baseAttrs.find(x=>!x.sens && x.type!=='date' && x.name!==(info.dim.master&&info.dim.master.keyCol)) || info.baseAttrs.find(x=>!x.sens);
+      if (!a) return; c++;
+      Q.push('-- Jumlah per '+a.name+' ('+f.name+' x '+info.dim.name+')\nSELECT '+top(10)+'d.'+a.name+', COUNT(*) AS jumlah_baris'+agg+'\nFROM '+f.name+' f\nJOIN '+info.dim.name+' d ON f.'+k.name+' = d.'+info.dim.pk+'\nGROUP BY d.'+a.name+'\nORDER BY jumlah_baris DESC'+lim(10)+';');
+    });
+    plan.dimList.filter(i=>i.links.length && f.fks.some(k=>k.dim===i.dim.key)).slice(0,1).forEach(info=>{
+      const k=f.fks.find(x=>x.dim===info.dim.key), s=info.links[0];
+      let chain=[s]; while(chain[chain.length-1].parent) chain.push(chain[chain.length-1].parent);
+      const top_=chain[chain.length-1];
+      let j='JOIN '+info.dim.name+' d ON f.'+k.name+' = d.'+info.dim.pk+'\nJOIN '+s.name+' s0 ON d.'+s.pk+' = s0.'+s.pk;
+      chain.slice(1).forEach((c2,i)=>{ j+='\nJOIN '+c2.name+' s'+(i+1)+' ON s'+i+'.'+c2.pk+' = s'+(i+1)+'.'+c2.pk; });
+      Q.push('-- Roll-up hierarki sampai '+top_.attr.name+' (snowflake)\nSELECT s'+(chain.length-1)+'.'+top_.attr.name+', COUNT(*) AS jumlah_baris'+agg+'\nFROM '+f.name+' f\n'+j+'\nGROUP BY s'+(chain.length-1)+'.'+top_.attr.name+'\nORDER BY jumlah_baris DESC;');
+    });
+  });
+  if (plan.schema==='galaxy' && plan.facts.length>=2){
+    const shared=plan.dimList.filter(i=>plan.facts.filter(f=>f.fks.some(k=>k.dim===i.dim.key)).length>=2);
+    shared.slice(0,1).forEach(info=>{
+      const a=info.baseAttrs.find(x=>!x.sens && x.type!=='date'); if(!a) return;
+      const fs=plan.facts.filter(f=>f.fks.some(k=>k.dim===info.dim.key)).slice(0,2);
+      const sub=fs.map((f,i)=>{ const k=f.fks.find(x=>x.dim===info.dim.key); return 'LEFT JOIN (SELECT '+k.name+', COUNT(*) AS jml_'+f.sheet+' FROM '+f.name+' GROUP BY '+k.name+') a'+i+' ON a'+i+'.'+k.name+' = d.'+info.dim.pk; });
+      Q.push('-- Analisis lintas fakta lewat dimensi bersama '+info.dim.name+'\n-- Setiap fakta diagregasi dulu agar tidak terjadi perhitungan ganda.\nSELECT d.'+a.name+', '+fs.map((f,i)=>'SUM(COALESCE(a'+i+'.jml_'+f.sheet+',0)) AS jml_'+f.sheet).join(', ')+'\nFROM '+info.dim.name+' d\n'+sub.join('\n')+'\nGROUP BY d.'+a.name+';');
+    });
+  }
+  return Q.join('\n\n');
+}
+
+/* ---------- Pembuat data hasil (di browser) ---------- */
+async function sha256hex(str){
+  if (typeof crypto!=='undefined' && crypto.subtle){
+    const buf=await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+    return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+  }
+  let h=2166136261; for (let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,16777619); }
+  return 'fnv'+(h>>>0).toString(16).padStart(8,'0');
+}
+async function generateData(plan, progress){
+  const out={}, report={ orphan:0, notes:[] };
+  const pseudoMap=new Map();
+  const setP=async(v)=>{ const k=String(v); if(!pseudoMap.has(k)) pseudoMap.set(k, await sha256hex((S.opts.salt||'')+'|'+k)); };
+  // kumpulkan nilai sensitif
+  for (const info of plan.dimList){
+    for (const a of info.dim.attrs.filter(x=>x.sens)){
+      for (const sk of info.dim.srcSheets){ const col=a.srcs[sk]; if(!col) continue; const arr=S.sheets[sk].data[col]; const seen=new Set();
+        for (const v of arr){ if (v===null||seen.has(v)) continue; seen.add(v); await setP(v); }
+      }
+    }
+  }
+  const H=v=>v===null?null:pseudoMap.get(String(v));
+  const dimMaps={};
+  let step=0;
+  for (const info of plan.dimList){
+    const dim=info.dim; const idx={}; dim.attrs.forEach((a,i)=>idx[a.name]=i);
+    // semua tuple per sumber
+    const rowsBySrc = dim.srcSheets.map(sk=>{
+      const sh=S.sheets[sk]; const cols=dim.attrs.map(a=>a.srcs[sk]?sh.data[a.srcs[sk]]:null);
+      return { sk, n:sh.n, cols };
+    });
+    const subMaps={};
+    info.subs.forEach(s=>{
+      const m=new Map(), rows=[]; subMaps[s.attr.name]=m;
+      rowsBySrc.forEach(src=>{
+        const ai=idx[s.attr.name], pi=s.parent?idx[s.parent.attr.name]:-1;
+        for (let i=0;i<src.n;i++){
+          const v=src.cols[ai]?src.cols[ai][i]:null; if (v===null||m.has(v)) continue;
+          const pv = pi>=0 && src.cols[pi] ? src.cols[pi][i] : null;
+          const pid = s.parent && pv!==null ? subMaps[s.parent.attr.name].get(pv) : null;
+          const id=rows.length+1; m.set(v,id); rows.push(s.parent?[id,v,pid===undefined?null:pid]:[id,v]);
+        }
+      });
+      out[s.name]={ cols:s.parent?[s.pk,s.attr.name,s.parent.pk]:[s.pk,s.attr.name], rows };
+    });
+    // basis
+    const baseIdx=info.baseAttrs.map(a=>idx[a.name]);
+    const linkIdx=info.links.map(s=>idx[s.attr.name]);
+    const keyMap=new Map(), bySrc={}, rows=[];
+    rowsBySrc.forEach(src=>{
+      const sub=new Map(); bySrc[src.sk]=sub;
+      const provB=baseIdx.map((ix,j)=>src.cols[ix]?j:-1).filter(j=>j>=0);
+      const provL=linkIdx.map((ix,j)=>src.cols[ix]?j:-1).filter(j=>j>=0);
+      for (let i=0;i<src.n;i++){
+        const bv=baseIdx.map(ix=>src.cols[ix]?src.cols[ix][i]:null);
+        const lv=linkIdx.map(ix=>src.cols[ix]?src.cols[ix][i]:null);
+        const full=JSON.stringify([bv,lv]);
+        let id=keyMap.get(full);
+        if (id===undefined){
+          id=rows.length+1; keyMap.set(full,id);
+          const lids=info.links.map((s,j)=>lv[j]===null?null:subMaps[s.attr.name].get(lv[j]));
+          rows.push([id].concat(info.baseAttrs.map((a,j)=>a.sens?H(bv[j]):bv[j]), lids));
+        }
+        const sk2=JSON.stringify([provB.map(j=>bv[j]), provL.map(j=>lv[j])]);
+        if (!sub.has(sk2)) sub.set(sk2,id);
+        if (dim.master){ const kv=src.cols[idx[dim.master.keyCol]]?src.cols[idx[dim.master.keyCol]][i]:null; if (kv!==null && !(dimMaps[dim.key]||(dimMaps[dim.key]=new Map())).has(kv)) dimMaps[dim.key].set(kv,id); }
+      }
+      sub.prov={provB,provL};
+    });
+    dimMaps[dim.key+'#sub']=bySrc;
+    out[dim.name]={ cols:[dim.pk].concat(info.baseAttrs.map(a=>a.name), info.links.map(s=>s.pk)), rows };
+    if (progress) progress(++step, plan.dimList.length+plan.facts.length+1, dim.name);
+  }
+  // waktu
+  let timeMap=new Map();
+  if (plan.time){
+    const set=new Set();
+    plan.time.cols.forEach(c=>S.sheets[c.sheet].data[c.col].forEach(v=>{ if(v!==null) set.add(v); }));
+    const dates=[...set].sort();
+    if (plan.schema==='snowflake'){
+      const bm=new Map(), brows=[], rows=[];
+      dates.forEach(dt=>{ const [y,m,dd]=dt.split('-').map(Number); const bk=y*100+m; if(!bm.has(bk)){ const id=brows.length+1; bm.set(bk,id); brows.push([id,m,Math.ceil(m/3),y]); } rows.push([rows.length+1,dt,dd,bm.get(bk)]); timeMap.set(dt,rows.length); });
+      out['Dim_Bulan']={ cols:['id_bulan','bulan','kuartal','tahun'], rows:brows };
+      out['Dim_Waktu']={ cols:['id_waktu','tanggal','hari','id_bulan'], rows };
+    } else {
+      const rows=dates.map((dt,i)=>{ const [y,m,dd]=dt.split('-').map(Number); timeMap.set(dt,i+1); return [i+1,dt,dd,m,Math.ceil(m/3),y]; });
+      out['Dim_Waktu']={ cols:['id_waktu','tanggal','hari','bulan','kuartal','tahun'], rows };
+    }
+  }
+  // fakta
+  for (const f of plan.facts){
+    const sh=S.sheets[f.sheet]; const rows=[];
+    for (let i=0;i<sh.n;i++){
+      const r=[i+1];
+      f.fks.forEach(k=>{
+        if (k.kind==='time'){ const v=sh.data[k.srcCol][i]; r.push(v===null?null:(timeMap.get(v)||null)); return; }
+        const info=plan.dimList.find(x=>x.dim.key===k.dim);
+        if (k.master){ const v=sh.data[k.srcCol][i]; const id=v===null?null:(dimMaps[k.dim]||new Map()).get(v); if (v!==null && id===undefined){ report.orphan++; r.push(null);} else r.push(id===undefined?null:id); return; }
+        const sub=dimMaps[k.dim+'#sub'][f.sheet]; const prov=sub.prov;
+        const bv=prov.provB.map(j=>sh.data[info.baseAttrs[j].srcs[f.sheet]][i]);
+        const lv=prov.provL.map(j=>sh.data[info.links[j].attr.srcs[f.sheet]][i]);
+        const id=sub.get(JSON.stringify([bv,lv])); r.push(id===undefined?null:id);
+      });
+      f.keys.forEach(x=>r.push(sh.data[x.name][i]));
+      f.measures.forEach(x=>r.push(sh.data[x.name][i]));
+      rows.push(r);
+    }
+    out[f.name]={ cols:['id_fakta'].concat(f.fks.map(k=>k.name), f.keys.map(x=>x.name), f.measures.map(x=>x.name)), rows };
+    if (progress) progress(++step, plan.dimList.length+plan.facts.length+1, f.name);
+  }
+  return { tables:out, report };
+}
+function sqlLit(v,d){
+  if (v===null||v===undefined) return 'NULL';
+  if (typeof v==='number') return String(v);
+  let s=String(v).replace(/'/g,"''"); if (d==='mysql') s=s.replace(/\\/g,'\\\\');
+  return (d==='sqlserver'&&/[^\x00-\x7f]/.test(s)?'N':'')+"'"+s+"'";
+}
+function genDataSQL(plan,data,d){
+  let out='-- Data hasil transformasi (sudah berisi surrogate key). Jalankan setelah DDL.\n\n';
+  plan.tables.forEach(t=>{
+    const td=data.tables[t.name]; if(!td||!td.rows.length) return;
+    const pk=t.cols.find(c=>c.pk).name;
+    if (d==='sqlserver') out+='SET IDENTITY_INSERT '+t.name+' ON;\n';
+    for (let i=0;i<td.rows.length;i+=500){
+      out+='INSERT INTO '+t.name+' ('+td.cols.join(', ')+') VALUES\n'+td.rows.slice(i,i+500).map(r=>'('+r.map(v=>sqlLit(v,d)).join(', ')+')').join(',\n')+';\n';
+    }
+    if (d==='sqlserver') out+='SET IDENTITY_INSERT '+t.name+' OFF;\n';
+    if (d==='postgres') out+="SELECT setval(pg_get_serial_sequence('"+t.name.toLowerCase()+"','"+pk+"'), (SELECT MAX("+pk+') FROM '+t.name+'));\n';
+    out+='\n';
+  });
+  return out;
+}
+
+/* ---------- Diagram SVG ---------- */
+function renderSVG(plan){
+  const BW=210, LH=15, HH=26, MAXC=10;
+  const T=plan.tables; if(!T.length) return '';
+  const boxH=t=>HH+Math.min(t.cols.length,MAXC)*LH+(t.cols.length>MAXC?LH:0)+10;
+  const byName={}; T.forEach(t=>byName[t.name]=t);
+  const pos={}; const edges=[];
+  T.forEach(t=>t.cols.filter(c=>c.fk).forEach(c=>edges.push([t.name,c.fk.table])));
+  const facts=T.filter(t=>t.kind==='fact');
+  if (plan.schema==='galaxy' && facts.length>1){
+    const dims=T.filter(t=>t.kind!=='fact');
+    const use=n=>edges.filter(e=>e[1]===n).length;
+    dims.sort((a,b)=>use(b.name)-use(a.name));
+    const nTop=Math.ceil(facts.length/2), nBot=facts.length-nTop;
+    const width=Math.max(dims.length*(BW+36), Math.max(nTop,nBot)*(BW+160));
+    const maxD=Math.max(...dims.map(boxH)), maxF=Math.max(...facts.map(boxH));
+    const yTop=-(maxD/2+130+maxF/2), yBot=(maxD/2+130+maxF/2);
+    dims.forEach((t,i)=>pos[t.name]={x:(i+0.5)*width/dims.length-width/2,y:0});
+    facts.forEach((t,i)=>{ const top=i%2===0, k=Math.floor(i/2), n=top?nTop:nBot; pos[t.name]={x:(k+0.5)*width/n-width/2,y:top?yTop:yBot}; });
+  } else {
+    const fact=facts[0]; pos[fact.name]={x:0,y:0};
+    const direct=T.filter(t=>t.kind!=='fact' && edges.some(e=>e[0]===fact.name&&e[1]===t.name));
+    const n=direct.length||1; const Rx=Math.max(360,n*62+130), Ry=Math.max(280,n*44+110);
+    const place=(name,a,level,off)=>{
+      const px=Math.cos(a)*(Rx+level*250), py=Math.sin(a)*(Ry+level*200);
+      pos[name]={x:px+(-Math.sin(a))*off, y:py+Math.cos(a)*off};
+    };
+    direct.forEach((t,i)=>{
+      const a=-Math.PI/2+i*2*Math.PI/n; place(t.name,a,0,0);
+      const walk=(name,level)=>{
+        const kids=edges.filter(e=>e[0]===name && byName[e[1]].kind!=='fact').map(e=>e[1]).filter(k=>!pos[k]);
+        kids.forEach((k,j)=>{ place(k,a,level+1,(j-(kids.length-1)/2)*(BW+30)); walk(k,level+1); });
+      };
+      walk(t.name,0);
+    });
+  }
+  let minX=1e9,minY=1e9,maxX=-1e9,maxY=-1e9;
+  T.forEach(t=>{ const p=pos[t.name]; if(!p) return; const h=boxH(t); minX=Math.min(minX,p.x-BW/2); maxX=Math.max(maxX,p.x+BW/2); minY=Math.min(minY,p.y-h/2); maxY=Math.max(maxY,p.y+h/2); });
+  const M=40, W=maxX-minX+2*M, Hh=maxY-minY+2*M, ox=-minX+M, oy=-minY+M;
+  const col={ fact:['#d68910','#fdf2e0'], dim:['#7e22ce','#f6effc'], sub:['#5b6fb5','#eef1fb'], time:['#16a085','#e8f8f5'] };
+  let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W.toFixed(0)+' '+Hh.toFixed(0)+'" width="'+W.toFixed(0)+'" height="'+Hh.toFixed(0)+'" font-family="Arial, sans-serif">';
+  s+='<rect width="100%" height="100%" fill="#fcfcfd"/>';
+  edges.forEach(e=>{ const a=pos[e[0]], b=pos[e[1]]; if(!a||!b) return;
+    s+='<line x1="'+(a.x+ox).toFixed(1)+'" y1="'+(a.y+oy).toFixed(1)+'" x2="'+(b.x+ox).toFixed(1)+'" y2="'+(b.y+oy).toFixed(1)+'" stroke="#8a97a6" stroke-width="1.6"/>';
+    s+='<circle cx="'+(a.x+ox).toFixed(1)+'" cy="'+(a.y+oy).toFixed(1)+'" r="3.5" fill="#8a97a6"/>'; });
+  T.forEach(t=>{
+    const p=pos[t.name]; if(!p) return; const h=boxH(t), x=p.x+ox-BW/2, y=p.y+oy-h/2, c=col[t.kind]||col.dim;
+    s+='<g><rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+BW+'" height="'+h+'" rx="7" fill="'+c[1]+'" stroke="'+c[0]+'" stroke-width="1.6"/>';
+    s+='<path d="M'+x.toFixed(1)+' '+(y+HH).toFixed(1)+' V'+(y+7).toFixed(1)+' a7 7 0 0 1 7 -7 H'+(x+BW-7).toFixed(1)+' a7 7 0 0 1 7 7 V'+(y+HH).toFixed(1)+' Z" fill="'+c[0]+'"/>';
+    s+='<text x="'+(x+BW/2).toFixed(1)+'" y="'+(y+17).toFixed(1)+'" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff">'+esc(t.name)+'</text>';
+    t.cols.slice(0,MAXC).forEach((cc,i)=>{
+      const ty=y+HH+14+i*LH; const tag=cc.pk?'PK':(cc.fk?'FK':'');
+      s+='<text x="'+(x+8).toFixed(1)+'" y="'+ty.toFixed(1)+'" font-size="11" fill="'+(cc.pk||cc.fk?'#222':'#444')+'" font-weight="'+(cc.pk?'bold':'normal')+'">'+(tag?'<tspan fill="'+(cc.pk?'#c0392b':'#2874a6')+'" font-weight="bold">'+tag+'</tspan> ':'&#160;&#160;&#160;&#160;')+esc(cc.name.length>24?cc.name.slice(0,23)+'…':cc.name)+'</text>';
+    });
+    if (t.cols.length>MAXC) s+='<text x="'+(x+8)+'" y="'+(y+HH+14+MAXC*LH)+'" font-size="11" fill="#777">… +'+(t.cols.length-MAXC)+' kolom lain</text>';
+    s+='</g>';
+  });
+  return s+'</svg>';
+}
+
+/* ---------- Kamus data ---------- */
+function dataDictionary(plan){
+  const rows=[['Tabel','Jenis','Kolom','Tipe','Kunci','Keterangan']];
+  plan.tables.forEach(t=>t.cols.forEach(c=>{
+    const ty=c.pk?'INT (surrogate key)':sqlType(c.type,'mysql');
+    rows.push([t.name,{dim:'Dimensi',sub:'Sub-dimensi',time:'Dimensi waktu',fact:'Fakta'}[t.kind],c.name,ty,c.pk?'PK':(c.fk?'FK -> '+c.fk.table:''),c.sens?'Pseudonim (SHA-256 + salt)':c.measure?'Ukuran (measure)':c.degenerate?'Degenerate dimension':'']);
+  }));
+  return rows;
+}
+
+/* ---------- Data contoh rekam medis (fiktif) ---------- */
+function rng(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function sampleWorkbook(nK,nL){
+  const r=rng(42), pick=a=>a[Math.floor(r()*a.length)], ri=(a,b)=>a+Math.floor(r()*(b-a+1));
+  const wil=[['Terban','Gondokusuman','Kota Yogyakarta'],['Kotabaru','Gondokusuman','Kota Yogyakarta'],['Tahunan','Umbulharjo','Kota Yogyakarta'],['Giwangan','Umbulharjo','Kota Yogyakarta'],['Bausasran','Danurejan','Kota Yogyakarta'],
+    ['Caturtunggal','Depok','Sleman'],['Condongcatur','Depok','Sleman'],['Sinduadi','Mlati','Sleman'],['Sumberadi','Mlati','Sleman'],['Ambarketawang','Gamping','Sleman'],['Banyuraden','Gamping','Sleman'],
+    ['Baturetno','Banguntapan','Bantul'],['Tamanan','Banguntapan','Bantul'],['Panggungharjo','Sewon','Bantul'],['Pendowoharjo','Sewon','Bantul'],['Tamantirto','Kasihan','Bantul'],['Ngestiharjo','Kasihan','Bantul']];
+  const dokter=[['D01','dr. Ahmad Fauzi, Sp.PD','Penyakit Dalam','Aktif'],['D02','dr. Siti Rahma, Sp.A','Anak','Aktif'],['D03','dr. Bagus Pratama','Umum','Aktif'],['D04','drg. Laila Sari','Gigi','Aktif'],['D05','dr. Hendra Wijaya, Sp.PD','Penyakit Dalam','Aktif'],['D06','dr. Maya Putri','Umum','Aktif'],['D07','dr. Rudi Hartono, Sp.A','Anak','Cuti'],['D08','dr. Nina Kartika','Umum','Aktif']];
+  const dx=[['A09','Diare dan gastroenteritis'],['J06.9','Infeksi saluran napas atas'],['I10','Hipertensi esensial'],['E11','Diabetes melitus tipe 2'],['K30','Dispepsia'],['J18.9','Pneumonia'],['A91','Demam berdarah dengue'],['M54.5','Nyeri punggung bawah'],['N39.0','Infeksi saluran kemih'],['R50.9','Demam tidak spesifik']];
+  const poli=['Poli Umum','Poli Anak','Poli Penyakit Dalam','Poli Gigi','IGD','Rawat Inap'];
+  const bayar=['BPJS','BPJS','BPJS','Umum','Asuransi'];
+  const fn=['Andi','Budi','Citra','Dewi','Eko','Fitri','Gita','Hadi','Indah','Joko','Kartika','Lina','Made','Nur','Okta','Putri','Rina','Sari','Tono','Umi','Wawan','Yanti'];
+  const ln=['Santoso','Wijaya','Pratama','Lestari','Hidayat','Saputra','Rahayu','Kusuma','Utami','Nugroho','Setiawan','Permata'];
+  const pas=[]; for(let i=0;i<60;i++){ const w=pick(wil); pas.push({ rm:'RM'+(100001+i), nama:pick(fn)+' '+pick(ln), nik:'99'+String(ri(10000000000000,99999999999999)), jk:r()<0.5?'Laki-laki':'Perempuan', umur:ri(1,85), w }); }
+  const dt=(m1,m2)=>new Date(2026,ri(m1,m2)-1,ri(1,28));
+  const K=[['no_kunjungan','tanggal_kunjungan','no_rm','nama_pasien','nik','jenis_kelamin','umur','kelurahan','kecamatan','kabupaten','poli','kode_dokter','kode_icd10','nama_diagnosis','cara_bayar','status_pulang','lama_rawat','jumlah_tindakan','total_biaya']];
+  for(let i=0;i<nK;i++){ const p=pick(pas), po=pick(poli), d=pick(dokter), x=pick(dx); const ranap=po==='Rawat Inap'; const lama=ranap?ri(2,7):0;
+    K.push(['KJ-2026-'+String(i+1).padStart(4,'0'),dt(1,6),p.rm,p.nama,p.nik,p.jk,p.umur,p.w[0],p.w[1],p.w[2],po,d[0],x[0],x[1],pick(bayar),ranap?pick(['Sembuh','Sembuh','Dirujuk','Meninggal']):'Pulang',lama,ri(0,4),Math.round((75000+lama*450000+ri(0,6)*65000)/1000)*1000]); }
+  const jp=['Darah Lengkap','Gula Darah Sewaktu','Kolesterol Total','Asam Urat','Urinalisis','Widal'];
+  const L=[['no_lab','tanggal_lab','no_rm','kode_dokter','jenis_pemeriksaan','hasil_nilai','biaya_lab','waktu_tunggu_menit']];
+  for(let i=0;i<nL;i++){ const p=pick(pas); L.push(['LB-'+String(i+1).padStart(4,'0'),dt(1,6),p.rm,pick(dokter)[0],pick(jp),Math.round((r()*180+20)*10)/10,ri(2,12)*10000,ri(10,120)]); }
+  return [{name:'Kunjungan',aoa:K},{name:'Laboratorium',aoa:L},{name:'Master_Dokter',aoa:[['kode_dokter','nama_dokter','spesialis','status']].concat(dokter)}];
+}
+/*ENGINE_END*/
+</script>
+
+<script>
+/* =====================================================================
+   ANTARMUKA LAB
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+let curTab='import', curSheet=null, sqlSub='ddl', dataSel=null, zoom=1;
+
+function toast(msg){ const t=document.createElement('div'); t.className='toast'; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2600); }
+function download(name, content, mime){ const b=new Blob([content],{type:mime||'text/plain;charset=utf-8'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},500); }
+function copyText(t){ if(navigator.clipboard) navigator.clipboard.writeText(t).then(()=>toast('Disalin ke clipboard')); else { const x=document.createElement('textarea'); x.value=t; document.body.appendChild(x); x.select(); document.execCommand('copy'); x.remove(); toast('Disalin ke clipboard'); } }
+
+function labTab(t){
+  curTab=t;
+  document.querySelectorAll('#labSteps button').forEach(b=>b.classList.toggle('on', b.dataset.tab===t));
+  document.querySelectorAll('.lab-panel').forEach(p=>p.classList.toggle('on', p.id==='lab-'+t));
+  if (t==='profil') renderProfil();
+  if (t==='skema') renderSkema();
+  if (t==='sql') renderSql();
+  if (t==='data') renderData();
+}
+function unlock(){ document.querySelectorAll('#labSteps button').forEach(b=>b.disabled=false); }
+function refreshPlan(){ S.plan=buildPlan(); S.data=null; }
+
+/* ---------- Import ---------- */
+const drop=$('drop'), fileInput=$('fileInput');
+drop.addEventListener('click',()=>fileInput.click());
+drop.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); fileInput.click(); } });
+['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault(); drop.classList.add('over');}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault(); drop.classList.remove('over');}));
+drop.addEventListener('drop',e=>{ if(e.dataTransfer.files[0]) bacaFile(e.dataTransfer.files[0]); });
+fileInput.addEventListener('change',e=>{ if(e.target.files[0]) bacaFile(e.target.files[0]); fileInput.value=''; });
+
+function bacaFile(file){
+  if (typeof XLSX==='undefined'){ $('importInfo').innerHTML='<div class="note bad">Pustaka pembaca Excel (SheetJS) belum termuat. Periksa koneksi internet lalu muat ulang halaman.</div>'; return; }
+  const fr=new FileReader();
+  fr.onload=e=>{
+    try{
+      const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array',cellDates:true});
+      const sheets=wb.SheetNames.map(n=>({name:n,aoa:XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null,blankrows:false})}));
+      muatSheets(sheets,file.name);
+    }catch(err){ $('importInfo').innerHTML='<div class="note bad">File tidak dapat dibaca: '+esc(err.message)+'. Pastikan formatnya .xlsx, .xls, atau .csv yang valid.</div>'; }
+  };
+  fr.onerror=()=>{ $('importInfo').innerHTML='<div class="note bad">File gagal dibuka. Coba pilih ulang file tersebut.</div>'; };
+  fr.readAsArrayBuffer(file);
+}
+function muatSheets(sheets,label){
+  resetState(); S.source=label; const skip=[];
+  sheets.forEach(s=>{ if(!addSheet(s.name,s.aoa)) skip.push(s.name); });
+  if (!S.order.length){ $('importInfo').innerHTML='<div class="note bad">Tidak ada sheet yang berisi data. Pastikan baris pertama berisi nama kolom dan ada minimal satu baris data.</div>'; return; }
+  autoClassifyAll(); curSheet=S.order[0]; refreshPlan(); unlock(); renderImport(skip); toast('Berhasil membaca '+S.order.length+' sheet');
+}
+function muatContoh(){ muatSheets(sampleWorkbook(300,150).map(s=>({name:s.name,aoa:s.aoa})),'Contoh data rekam medis (fiktif)'); }
+function unduhContoh(){
+  const wb=XLSX.utils.book_new();
+  sampleWorkbook(60,30).forEach(s=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s.aoa,{cellDates:true}),s.name));
+  XLSX.writeFile(wb,'contoh_rekam_medis_fiktif.xlsx');
+}
+function renderImport(skip){
+  let h='<h3>File: '+esc(S.source)+'</h3>';
+  h+='<div class="scroll" style="max-height:none"><table class="tbl"><tr><th>Sheet</th><th>Baris</th><th>Kolom</th><th>Peran sheet</th><th>Keterangan</th></tr>';
+  S.order.forEach(k=>{
+    const sh=S.sheets[k];
+    const note = sh.role==='fakta' ? 'Transaksi: '+sh.cols.filter(c=>c.role==='measure').length+' kolom ukuran' : sh.role==='master' ? (sh.keyCol?'Master, kunci: <b>'+esc(sh.keyCol)+'</b>':'<span style="color:#c0392b">'+esc(sh.warn[0]||'')+'</span>') : 'Tidak dipakai';
+    h+='<tr><td><b>'+esc(sh.title)+'</b></td><td>'+sh.n+'</td><td>'+sh.cols.length+'</td><td><select onchange="ubahPeranSheet(\''+k+'\',this.value)">'+['fakta:Fakta (transaksi)','master:Master (dimensi)','abaikan:Abaikan'].map(o=>{const [v,l]=o.split(':'); return '<option value="'+v+'"'+(sh.role===v?' selected':'')+'>'+l+'</option>';}).join('')+'</select></td><td>'+note+'</td></tr>';
+  });
+  h+='</table></div>';
+  if (skip&&skip.length) h+='<div class="note">Sheet dilewati karena kosong atau hanya berisi header: '+skip.map(esc).join(', ')+'</div>';
+  h+='<div class="note ok">Sistem sudah menebak peran setiap kolom. Lanjut ke langkah 2 untuk memeriksa dan mengubahnya bila perlu.</div>';
+  h+='<button class="btn" onclick="labTab(\'profil\')"><i class="fas fa-arrow-right"></i> Lanjut: Profil dan Peran Kolom</button>';
+  $('importInfo').innerHTML=h;
+}
+function ubahPeranSheet(k,role){
+  S.sheets[k].role=role;
+  if (role!=='fakta' && !S.order.some(x=>S.sheets[x].role==='fakta')){ S.sheets[k].role='fakta'; toast('Minimal harus ada satu sheet fakta'); }
+  applyLinks(); refreshPlan(); renderImport(); toast('Peran sheet diperbarui');
+}
+
+/* ---------- Profil ---------- */
+const ROLE_LABEL={ measure:'Ukuran (measure)', atribut:'Atribut dimensi', tanggal:'Tanggal (Dim_Waktu)', kunci:'ID transaksi (degenerate)', sensitif:'Sensitif (pseudonim)', fk:'Kunci ke master', abaikan:'Abaikan' };
+function renderProfil(){
+  if (!curSheet||!S.sheets[curSheet]) curSheet=S.order[0];
+  const sh=S.sheets[curSheet];
+  let h='<div class="row">'+S.order.map(k=>'<button class="btn '+(k===curSheet?'':'ghost')+'" onclick="curSheet=\''+k+'\';renderProfil()">'+esc(S.sheets[k].title)+' <span class="badge">'+S.sheets[k].role+'</span></button>').join('')+'</div>';
+  const nulls=sh.cols.filter(c=>c.total&&c.nulls/c.total>0.3).map(c=>c.name);
+  h+='<p class="kecil">'+sh.n+' baris, '+sh.cols.length+' kolom. Ubah peran kolom bila tebakan otomatis kurang tepat; diagram, SQL, dan data akan ikut berubah.</p>';
+  if (nulls.length) h+='<div class="note">Kolom dengan data kosong lebih dari 30%: '+nulls.map(esc).join(', ')+'. Pertimbangkan membersihkan data di Excel.</div>';
+  if (sh.role==='master' && !sh.keyCol) h+='<div class="note bad">'+esc(sh.warn[0]||'Sheet master belum terhubung.')+'</div>';
+  const groups=[...new Set(S.order.flatMap(k=>S.sheets[k].cols.filter(c=>c.group).map(c=>c.group)))];
+  h+='<datalist id="dlGroups">'+groups.map(g=>'<option value="'+esc(g)+'">').join('')+'</datalist>';
+  h+='<div class="scroll"><table class="tbl"><tr><th>Kolom</th><th>Tipe</th><th>Unik</th><th>Kosong</th><th>Contoh</th><th>Peran</th><th>Dimensi</th></tr>';
+  sh.cols.forEach(c=>{
+    const roles = Object.keys(ROLE_LABEL).filter(r=>r!=='fk'||c.role==='fk');
+    const grp = (c.role==='atribut'||c.role==='sensitif') ? '<input type="text" size="12" list="dlGroups" value="'+esc(c.group||'')+'" onchange="ubahGrup(\''+sh.key+'\',\''+c.name+'\',this.value)">' : (c.role==='fk' ? '<span class="badge b-fk">'+esc(c.group)+'</span>' : '<span class="kecil">-</span>');
+    h+='<tr><td><b>'+esc(c.name)+'</b>'+(c.raw!==c.name?'<div class="kecil">'+esc(c.raw)+'</div>':'')+'</td><td>'+({text:'teks',number:c.isInt?'bilangan bulat':'desimal',date:'tanggal'}[c.type])+'</td><td>'+c.distinct+'</td><td>'+(c.total?Math.round(c.nulls/c.total*100):0)+'%</td><td class="kecil">'+c.samples.map(esc).join(', ')+'</td>'+
+      '<td><select onchange="ubahPeran(\''+sh.key+'\',\''+c.name+'\',this.value)">'+roles.map(r=>'<option value="'+r+'"'+(c.role===r?' selected':'')+'>'+ROLE_LABEL[r]+'</option>').join('')+'</select></td><td>'+grp+'</td></tr>';
+  });
+  h+='</table></div>';
+  h+='<div class="row"><button class="btn ghost" onclick="resetOtomatis()"><i class="fas fa-rotate"></i> Kembalikan tebakan otomatis</button><button class="btn" onclick="labTab(\'skema\')"><i class="fas fa-arrow-right"></i> Lanjut: Skema dan Diagram</button></div>';
+  $('profilBody').innerHTML=h;
+}
+function ubahPeran(sk,col,role){
+  const c=S.sheets[sk].cols.find(x=>x.name===col); c.role=role;
+  if ((role==='atribut'||role==='sensitif') && !c.group) c.group=guessGroup(c.name)||'lainnya';
+  refreshPlan(); renderProfil();
+}
+function ubahGrup(sk,col,v){ const c=S.sheets[sk].cols.find(x=>x.name===col); c.group=norm(v||'lainnya'); refreshPlan(); renderProfil(); }
+function resetOtomatis(){ autoClassifyAll(); refreshPlan(); renderProfil(); toast('Tebakan otomatis dipulihkan'); }
+
+/* ---------- Skema ---------- */
+function setSchema(s){ S.opts.schema=s; refreshPlan(); renderSkema(); }
+function renderSkema(){
+  const p=S.plan; if(!p||!p.facts.length){ $('skemaBody').innerHTML='<div class="note bad">Belum ada sheet fakta. Atur peran sheet di langkah 1.</div>'; return; }
+  const multi=p.allFacts.length>1;
+  let h='<div class="row"><div class="seg" role="group" aria-label="Jenis skema">'+
+    [['star','Star'],['snowflake','Snowflake'],['galaxy','Galaksi']].map(([v,l])=>'<button class="'+(S.opts.schema===v?'on':'')+'" '+(v==='galaxy'&&!multi?'disabled title="Butuh minimal 2 sheet fakta"':'')+' onclick="setSchema(\''+v+'\')">'+l+'</button>').join('')+'</div>';
+  if (multi && S.opts.schema!=='galaxy') h+='<label>Fakta ditampilkan: <select onchange="S.opts.fact=this.value;refreshPlan();renderSkema()">'+p.allFacts.map(k=>'<option value="'+k+'"'+(k===p.activeFact?' selected':'')+'>'+esc(S.sheets[k].title)+'</option>').join('')+'</select></label>';
+  h+='<span class="kecil">Rekomendasi: <b>'+({star:'Star',snowflake:'Snowflake',galaxy:'Galaksi'}[p.recommend])+'</b>. '+esc(p.recWhy)+'</span></div>';
+  p.notes.forEach(n=>h+='<div class="note">'+esc(n)+'</div>');
+  if (S.opts.schema==='snowflake' && !p.hier.length) h+='<div class="note">Tidak ditemukan hierarki pada data ini (misalnya kelurahan, kecamatan, kabupaten), sehingga hasil Snowflake sama dengan Star. Hierarki dideteksi dari kolom yang nilainya selalu menentukan nilai kolom lain.</div>';
+  const svg=renderSVG(p);
+  h+='<div class="row"><button class="btn ghost" onclick="ubahZoom(-0.2)">- Perkecil</button><button class="btn ghost" onclick="ubahZoom(0.2)">+ Perbesar</button><button class="btn ghost" onclick="zoom=1;terapZoom()">Ukuran asli</button><button class="btn ghost" onclick="unduhSVG()"><i class="fas fa-download"></i> Unduh SVG</button><span class="kecil">Kuning: tabel fakta. Ungu: dimensi. Biru: sub-dimensi (snowflake). Hijau: waktu.</span></div>';
+  h+='<div class="diagram-wrap" id="diagWrap">'+svg+'</div>';
+  // ringkasan rancangan
+  h+='<h3>Ringkasan rancangan</h3><div class="grid2">';
+  p.facts.forEach(f=>{
+    h+='<div class="kartu"><h4>'+esc(f.name)+'</h4><div class="kecil">Grain: satu baris = satu baris pada sheet <b>'+esc(f.title)+'</b> ('+f.n+' baris)</div><ul>'+
+      '<li>Ukuran: '+(f.measures.length?f.measures.map(m=>esc(m.name)).join(', '):'(tidak ada)')+'</li>'+
+      '<li>Dimensi: '+f.fks.map(k=>k.kind==='time'?'Dim_Waktu ('+esc(k.srcCol)+')':'Dim_'+pascal(k.dim)).join(', ')+'</li>'+
+      (f.keys.length?'<li>Degenerate dimension: '+f.keys.map(k=>esc(k.name)).join(', ')+'</li>':'')+'</ul></div>';
+  });
+  h+='<div class="kartu"><h4>Dimensi</h4><ul>'+p.dimList.map(i=>'<li><b>'+esc(i.dim.name)+'</b>'+(i.dim.master?' (dari sheet master)':'')+': '+i.dim.attrs.map(a=>esc(a.name)).join(', ')+'</li>').join('')+(p.time?'<li><b>Dim_Waktu</b>: tanggal, hari, bulan, kuartal, tahun</li>':'')+'</ul></div>';
+  if (p.hier.length){
+    h+='<div class="kartu"><h4>Hierarki terdeteksi</h4><ul>'+p.hier.map(x=>'<li><b>'+esc(x.name)+'</b>: '+x.paths.map(pt=>pt.slice().reverse().join(' &gt; ')+' (bawah ke atas)').map(s=>esc2(s)).join('; ')+' <label class="kecil"><input type="checkbox" '+(x.enabled?'checked':'')+' onchange="togHier(\''+x.dim+'\',this.checked)"> pecah pada Snowflake</label></li>').join('')+'</ul><div class="kecil">Periksa apakah hierarki ini benar-benar masuk akal untuk data Anda.</div></div>';
+  }
+  const sensCols=S.order.flatMap(k=>S.sheets[k].cols.filter(c=>c.role==='sensitif').map(c=>c.name));
+  if (sensCols.length) h+='<div class="kartu"><h4>Data sensitif</h4><div class="kecil">Kolom '+sensCols.map(esc).join(', ')+' '+(S.opts.sens==='pseudo'?'diubah menjadi pseudonim (hash SHA-256 dengan salt) sebelum masuk ke dimensi.':'dibuang dari data warehouse.')+' Atur perlakuannya di langkah 4.</div></div>';
+  if (p.warn.length) h+='<div class="kartu"><h4>Perlu diperhatikan</h4><ul>'+p.warn.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul></div>';
+  h+='</div>';
+  h+='<div class="row"><button class="btn" onclick="labTab(\'sql\')"><i class="fas fa-arrow-right"></i> Lanjut: Skrip SQL</button></div>';
+  $('skemaBody').innerHTML=h; terapZoom();
+}
+function esc2(s){ return s.replace(/&gt;/g,'>').replace(/>/g,'&gt;'); }
+function togHier(k,on){ if(on) delete S.opts.hierOff[k]; else S.opts.hierOff[k]=true; refreshPlan(); renderSkema(); }
+function ubahZoom(d){ zoom=Math.max(0.3,Math.min(2.5,zoom+d)); terapZoom(); }
+function terapZoom(){ const s=document.querySelector('#diagWrap svg'); if(!s) return; const vb=s.viewBox.baseVal; const maxW=($('diagWrap').clientWidth||900)-4; const base=Math.min(1,maxW/vb.width); s.setAttribute('width',(vb.width*base*zoom).toFixed(0)); s.setAttribute('height',(vb.height*base*zoom).toFixed(0)); }
+function unduhSVG(){ download('skema_dw_'+S.plan.schema+'.svg', renderSVG(S.plan), 'image/svg+xml'); }
+
+/* ---------- SQL ---------- */
+function sqlTeks(){
+  const p=S.plan, d=S.opts.dialect;
+  if (sqlSub==='ddl') return genDDL(p,d);
+  if (sqlSub==='stg') return genStaging(p,d);
+  if (sqlSub==='etl') return genETL(p,d);
+  return genQueries(p,d) || '-- Tidak ada query contoh untuk rancangan ini.';
+}
+function renderSql(){
+  const p=S.plan; if(!p||!p.facts.length) return;
+  const subs=[['ddl','1. DDL (buat tabel DW)'],['stg','2. Tabel staging'],['etl','3. ETL (staging ke DW)'],['q','4. Query analitik contoh']];
+  let h='<div class="row"><label>Basis data: <select onchange="S.opts.dialect=this.value;renderSql()">'+['mysql','postgres','sqlserver'].map(x=>'<option value="'+x+'"'+(S.opts.dialect===x?' selected':'')+'>'+DIALECTS[x]+'</option>').join('')+'</select></label>'+
+    '<label>Kolom sensitif: <select onchange="S.opts.sens=this.value;refreshPlan();renderSql()"><option value="pseudo"'+(S.opts.sens==='pseudo'?' selected':'')+'>Pseudonimkan (hash)</option><option value="drop"'+(S.opts.sens==='drop'?' selected':'')+'>Buang dari DW</option></select></label>'+
+    '<label>Salt: <input type="text" size="18" value="'+esc(S.opts.salt)+'" onchange="S.opts.salt=this.value||\'salt\';S.data=null;renderSql()"></label></div>';
+  h+='<div class="row">'+subs.map(([k,l])=>'<button class="btn '+(sqlSub===k?'':'ghost')+'" onclick="sqlSub=\''+k+'\';renderSql()">'+l+'</button>').join('')+'</div>';
+  if (sqlSub==='etl') h+='<div class="note">Alur: (1) buat tabel DW dan staging, (2) impor sheet Excel ke tabel <b>stg_*</b> (misalnya lewat wizard impor atau LOAD DATA/COPY), (3) jalankan ETL berikut dari atas ke bawah. Nilai kosong diperlakukan sama saat pencocokan. Jika dimensi gabungan dari beberapa sheet memuat kolom berbeda, pencocokan memakai kolom yang dimiliki sheet tersebut.</div>';
+  const t=sqlTeks();
+  h+='<div class="row"><button class="btn alt" onclick="copyText(sqlTeks())"><i class="fas fa-copy"></i> Salin</button><button class="btn alt" onclick="download(\'dw_\'+sqlSub+\'_\'+S.opts.dialect+\'.sql\',sqlTeks())"><i class="fas fa-download"></i> Unduh .sql</button><button class="btn alt" onclick="unduhSemuaSql()"><i class="fas fa-file-code"></i> Unduh semua (satu file)</button></div>';
+  h+='<pre class="code">'+esc(t)+'</pre>';
+  $('sqlBody').innerHTML=h;
+}
+function unduhSemuaSql(){ const p=S.plan,d=S.opts.dialect; download('dw_lengkap_'+d+'.sql', genDDL(p,d)+'\n'+genStaging(p,d)+'\n'+genETL(p,d)+'\n-- ===== Query analitik contoh =====\n'+genQueries(p,d)); }
+
+/* ---------- Data hasil ---------- */
+async function jalankanData(){
+  const b=$('btnGen'); b.disabled=true; const st=$('genStatus'); st.textContent='Memproses...';
+  try{
+    await new Promise(r=>setTimeout(r,30));
+    S.data=await generateData(S.plan,(i,n,name)=>{ st.textContent='Memproses '+name+' ('+i+'/'+n+')'; });
+    const tot=Object.values(S.data.tables).reduce((a,t)=>a+t.rows.length,0);
+    st.textContent='Selesai: '+Object.keys(S.data.tables).length+' tabel, '+tot.toLocaleString('id-ID')+' baris.';
+    dataSel=null; renderData(true);
+  }catch(e){ st.textContent='Gagal: '+e.message; }
+  b.disabled=false;
+}
+function renderData(skipHeader){
+  const p=S.plan; if(!p||!p.facts.length) return;
+  let h='<p>Data Excel Anda ditransformasi langsung di browser menjadi tabel dimensi dan fakta lengkap dengan surrogate key. Hasilnya bisa diunduh sebagai Excel atau skrip SQL berisi INSERT.</p>';
+  h+='<div class="row"><button class="btn" id="btnGen" onclick="jalankanData()"><i class="fas fa-gears"></i> '+(S.data?'Hasilkan ulang':'Hasilkan data DW')+'</button><span class="kecil" id="genStatus"></span></div>';
+  if (S.data){
+    const names=Object.keys(S.data.tables); if(!dataSel||!S.data.tables[dataSel]) dataSel=names[names.length-1];
+    if (S.data.report.orphan) h+='<div class="note">'+S.data.report.orphan+' baris fakta memiliki kunci master yang tidak ditemukan di sheet master, sehingga kolom kunci dimensinya kosong.</div>';
+    h+='<div class="row"><button class="btn alt" onclick="unduhXlsx()"><i class="fas fa-file-excel"></i> Unduh Excel (semua tabel + kamus data)</button><button class="btn alt" onclick="unduhDataSql()"><i class="fas fa-file-code"></i> Unduh SQL (DDL + INSERT data)</button></div>';
+    h+='<div class="row">'+names.map(n=>'<button class="btn '+(n===dataSel?'':'ghost')+'" onclick="dataSel=\''+n+'\';renderData(true)">'+esc(n)+' <span class="badge">'+S.data.tables[n].rows.length+'</span></button>').join('')+'</div>';
+    const td=S.data.tables[dataSel];
+    h+='<div class="kecil">Pratinjau 15 baris pertama dari '+td.rows.length.toLocaleString('id-ID')+' baris.</div><div class="scroll"><table class="tbl"><tr>'+td.cols.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr>'+td.rows.slice(0,15).map(r=>'<tr>'+r.map(v=>'<td>'+(v===null?'<span class="kecil">NULL</span>':esc(String(v).length>40?String(v).slice(0,38)+'…':v))+'</td>').join('')+'</tr>').join('')+'</table></div>';
+    h+='<div class="note ok">Nilai kolom sensitif sudah berupa hash SHA-256. Pada versi data yang diunduh, tidak ada nama, NIK, atau nomor RM asli.'+(S.opts.sens==='drop'?' (Mode saat ini: kolom sensitif dibuang.)':'')+'</div>';
+  }
+  $('dataBody').innerHTML=h;
+}
+function unduhXlsx(){
+  const wb=XLSX.utils.book_new(); const t=S.data.tables;
+  Object.keys(t).forEach(n=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([t[n].cols].concat(t[n].rows)),n.slice(0,31)));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(dataDictionary(S.plan)),'Kamus_Data');
+  XLSX.writeFile(wb,'hasil_data_warehouse_'+S.plan.schema+'.xlsx');
+}
+function unduhDataSql(){ const d=S.opts.dialect; download('dw_data_'+d+'.sql', genDDL(S.plan,d)+'\n'+genDataSQL(S.plan,S.data,d)); }
+
+/* ---------- Awal ---------- */
+labTab('import');
+</script>
+</body>
+</html>
